@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<title>Lord Nine Elite-Boss Tracker</title>
+<style>
+:root {
+  --bg-dark: #121212;
+  --bg-card: #1e1e1e;
+  --text-light: #f0f0f0;
+  --primary: #2196f3;
+  --primary-dark: #1976d2;
+  --warning: #ff9800;
+  --danger: #f44336;
+  --success: #4caf50;
+}
+#pinnedContainer {
+  min-height: 150px; /* space even if empty */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
+}
+
+.pinned-header {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 1.4rem;
+  color: var(--primary);
+  margin-bottom: 10px;
+  text-shadow: 0 0 5px var(--primary);
+}
+
+.pin-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  cursor: pointer;
+  font-size: 1.2rem;
+  margin-left: 8px;
+}
+.pin-btn:hover {
+  color: var(--primary-dark);
+}
+
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background-color: var(--bg-dark);
+  color: var(--text-light);
+  margin: 0;
+  padding: 20px;
+}
+
+h1.header-title {
+  font-family: 'Orbitron', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 1.8rem;
+  margin: 20px 0;
+}
+
+h1.header-title img {
+  width: 50px;
+  height: auto;
+}
+
+#trackerContainer {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
+}
+
+.map-section {
+  background-color: var(--bg-card);
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.6);
+}
+
+.map-section h2 {
+  color: #90caf9;
+  text-align: center;
+  border-bottom: 1px solid #333;
+  padding-bottom: 10px;
+  cursor: pointer;
+}
+
+.boss-entry {
+  border-top: 1px solid #333;
+  padding: 15px 0;
+}
+
+.boss-entry:first-child {
+  border-top: none;
+}
+
+button {
+  background-color: var(--primary);
+  border: none;
+  color: white;
+  padding: 8px 12px;
+  margin-top: 8px;
+  margin-right: 5px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.pinned {
+  border: 2px solid var(--primary);
+  box-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary);
+}
+
+button:hover {
+  background-color: var(--primary-dark);
+}
+
+input[type="time"] {
+  padding: 8px;
+  background-color: #2a2a2a;
+  color: var(--text-light);
+  border: 1px solid #444;
+  border-radius: 5px;
+  font-size: 1rem;
+}
+
+.input-group {
+  display: flex;
+  margin-top: 8px;
+  gap: 8px;
+}
+
+.countdown {
+  font-weight: bold;
+  color: var(--success);
+  font-family: monospace;
+}
+
+.spawned {
+  color: var(--danger);
+}
+
+.soon {
+  animation: blink 1s infinite alternate;
+  color: var(--warning) !important;
+}
+
+@keyframes blink {
+  from { opacity: 1; }
+  to { opacity: 0.5; }
+}
+
+.spawn-highlight {
+  animation: highlight 1.5s ease-in-out;
+}
+
+@keyframes highlight {
+  from { background-color: rgba(255, 255, 0, 0.3); }
+  to { background-color: transparent; }
+}
+
+@media (max-width: 500px) {
+  .header-title { font-size: 1.3rem; gap: 8px; }
+  .header-title img { width: 40px; }
+  .input-group { flex-direction: column; gap: 4px; }
+  button { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<h1 class="header-title">
+  <img src="https://static-pubcomm.onstove.com/live/l9_asia/brand/images/promotion/common/aside/log_en.png" alt="Logo">
+  <span>Elite-Boss Tracker</span>
+</h1>
+
+<div id="pinnedContainer" style="margin-bottom:40px;"></div>
+<div id="trackerContainer"></div>
+
+
+<audio id="alertSound" preload="auto">
+  <source src="https://notificationsounds.com/storage/sounds/file-sounds-1153-pristine.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const bossData = [
+  { map: "Northen Dien", bosses: [{ name: "Outlaw Kaiser", respawnMinutes: 10 },{ name: "Screaming Wings", respawnMinutes: 10 }] },
+  { map: "Gray Ruins", bosses: [{ name: "Dark Apparition", respawnMinutes: 10 },{ name: "Suspicious Wizard", respawnMinutes: 10 }] },
+  { map: "Corrupted Basin", bosses: [{ name: "Brutal Butcher", respawnMinutes: 10 },{ name: "Corrupted Shellbug", respawnMinutes: 10 }] },
+  { map: "Cresent Lake", bosses: [{ name: "Augusto", respawnMinutes: 10 },{ name: "Lamia Shaman", respawnMinutes: 10 }] },
+  { map: "Twilight Hill", bosses: [{ name: "Berserk Thurdus", respawnMinutes: 15 },{ name: "Ancient Thurdus", respawnMinutes: 15 },{ name: "Charging Thurdus", respawnMinutes: 15 }] }
+];
+
+let trackedBosses = {};
+let lastNotifyTime = 0;
+
+if (Notification && Notification.permission !== "granted") {
+  Notification.requestPermission();
+}
+
+function saveState() {
+  localStorage.setItem('trackedBosses', JSON.stringify(trackedBosses));
+}
+
+function loadState() {
+  const saved = localStorage.getItem('trackedBosses');
+  if (saved) {
+    trackedBosses = JSON.parse(saved);
+    for (let key in trackedBosses) {
+      trackedBosses[key].nextSpawn = new Date(trackedBosses[key].nextSpawn);
+      trackedBosses[key].killedAt = new Date(trackedBosses[key].killedAt);
+    }
+  }
+}
+
+function setKillTime(map, name, killedAt, respawnMinutes) {
+  const nextSpawn = new Date(killedAt.getTime() + respawnMinutes * 60000);
+  trackedBosses[`${map}|${name}`] = { nextSpawn, killedAt, respawnMinutes, notified: false };
+  saveState();
+  renderTracker();
+}
+
+function handleKillNow(map, name, respawnMinutes) {
+  const killedAt = new Date();
+  killedAt.setSeconds(0, 0);
+  setKillTime(map, name, killedAt, respawnMinutes);
+}
+
+function handleCustomTime(map, name, respawnMinutes) {
+  const input = document.getElementById(`${map}|${name}|input`).value;
+  if (!input) return alert("Enter kill time");
+  const now = new Date();
+  const [h, m] = input.split(':').map(Number);
+  let killedAt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+  if (killedAt > now) killedAt.setDate(killedAt.getDate() - 1);
+  setKillTime(map, name, killedAt, respawnMinutes);
+}
+
+function resetTimer(map, name) {
+  delete trackedBosses[`${map}|${name}`];
+  saveState();
+  renderTracker();
+}
+
+function notifyBoss(map, name) {
+  const now = Date.now();
+  if (now - lastNotifyTime < 5000) return; // debounce
+  lastNotifyTime = now;
+
+  if (Notification.permission === "granted") {
+    new Notification(`⚠️ ${name} is spawning soon!`, { body: `${map} - 1 minute left!` });
+  }
+  document.getElementById("alertSound").play().catch(()=>{});
+}
+
+function formatTime(ms) {
+  if (ms <= 0) return "00:00:00";
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${sec.toString().padStart(2,'0')}`;
+}
+
+function renderBoss(boss, map) {
+  const key = `${map}|${boss.name}`;
+  let tracked = trackedBosses[key];
+  let countdown = "", spawnTime = "";
+
+  if (tracked) {
+    while (tracked.nextSpawn <= new Date()) {
+      tracked.nextSpawn = new Date(tracked.nextSpawn.getTime() + tracked.respawnMinutes * 60000);
+      tracked.notified = false;
+    }
+    const remaining = tracked.nextSpawn - new Date();
+    countdown = remaining > 0 ? `<span class="countdown">${formatTime(remaining)}</span>` : `<span class="countdown spawned">Spawned!</span>`;
+    spawnTime = tracked.nextSpawn.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (remaining <= 60000 && !tracked.notified) {
+      notifyBoss(map, boss.name);
+      tracked.notified = true;
+      setTimeout(()=>document.querySelector(`[data-key="${key}"]`)?.classList.add('spawn-highlight'), 100);
+    }
+  }
+
+  return `
+    <div class="boss-entry" data-key="${key}">
+      <strong>${boss.name}</strong><br>
+      Respawn time: ${boss.respawnMinutes} min<br>
+      ${tracked ? `Next spawn: <span class="next-spawn">${spawnTime}</span><br>
+      Time left: ${countdown}<br>` : ""}
+      <button onclick="handleKillNow('${map}', '${boss.name}', ${boss.respawnMinutes})">Mark as Killed Now</button>
+      <div class="input-group">
+        <input type="time" id="${map}|${boss.name}|input">
+        <button onclick="handleCustomTime('${map}', '${boss.name}', ${boss.respawnMinutes})">Set Kill Time</button>
+      </div>
+      <button onclick="resetTimer('${map}', '${boss.name}')">Reset Timer</button>
+    </div>
+  `;
+}
+
+function renderMapSection(area) {
+  return `
+    <div class="map-section">
+      <h2>${area.map}</h2>
+      ${area.bosses.map(b => renderBoss(b, area.map)).join("")}
+    </div>
+  `;
+}
+
+function renderTracker() {
+  document.getElementById('trackerContainer').innerHTML = bossData.map(renderMapSection).join("");
+}
+let pinnedMaps = [];
+
+function savePinnedMaps() {
+  localStorage.setItem("pinnedMaps", JSON.stringify(pinnedMaps));
+}
+
+function loadPinnedMaps() {
+  const saved = localStorage.getItem("pinnedMaps");
+  pinnedMaps = saved ? JSON.parse(saved) : [];
+}
+
+function togglePinMap(mapName) {
+  const index = pinnedMaps.indexOf(mapName);
+  if (index === -1) {
+    pinnedMaps.push(mapName);
+  } else {
+    pinnedMaps.splice(index, 1);
+  }
+  savePinnedMaps();
+  renderTracker();
+}
+
+function renderMapSection(area) {
+  const isPinned = pinnedMaps.includes(area.map);
+  return `
+    <div class="map-section">
+      <h2>
+        ${area.map}
+        <button class="pin-btn" onclick="togglePinMap('${area.map}')">
+          ${isPinned ? "📌 Unpin" : "📌 Pin"}
+        </button>
+      </h2>
+      ${area.bosses.map(b => renderBoss(b, area.map)).join("")}
+    </div>
+  `;
+}
+function renderMapSection(area) {
+  const isPinned = pinnedMaps.includes(area.map);
+  return `
+    <div class="map-section ${isPinned ? "pinned" : ""}">
+      <h2>
+        ${area.map}
+        <button class="pin-btn" onclick="togglePinMap('${area.map}')">
+          ${isPinned ? "📌 Unpin" : "📌 Pin"}
+        </button>
+      </h2>
+      ${area.bosses.map(b => renderBoss(b, area.map)).join("")}
+    </div>
+  `;
+}
+
+function renderTracker() {
+  const pinnedMapsList = bossData.filter(m => pinnedMaps.includes(m.map));
+  const normalMapsList = bossData.filter(m => !pinnedMaps.includes(m.map));
+
+  // Render pinned maps
+  let pinnedHTML = "";
+  if (pinnedMapsList.length > 0) {
+    pinnedHTML += `<div class="pinned-header">📌 Pinned Maps</div>`;
+    pinnedHTML += pinnedMapsList.map(renderMapSection).join("");
+  }
+  document.getElementById('pinnedContainer').innerHTML = pinnedHTML || `<div class="pinned-header">📌 No Pinned Maps</div>`;
+
+  // Render normal maps
+  document.getElementById('trackerContainer').innerHTML = normalMapsList.map(renderMapSection).join("");
+}
+setInterval(() => {
+  renderTracker();
+}, 1000);
+
+loadState();
+renderTracker();
+</script>
+
+<footer style="text-align:center;padding:12px;background-color:#222;color:#bbb;font-size:14px;position:fixed;bottom:0;width:100%;box-shadow:0 -2px 5px rgba(0,0,0,0.7);">
+  ☕ Send me a tip or Buy me a coffee! 🙏<br>
+  ETH 0xc8d85dee28095c939429a6fb315bab53c9f6ac63
+</footer>
+</body>
+</html>
